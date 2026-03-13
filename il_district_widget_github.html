@@ -1,0 +1,349 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Find Your Illinois Districts</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Nunito+Sans:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --cyan:       #17a2b8;
+    --cyan-dark:  #0f7a8a;
+    --cyan-light: #e8f7fa;
+    --ink:        #1a1a2e;
+    --ink-mid:    #444;
+    --ink-light:  #777;
+    --rule:       #e0e0e0;
+    --bg:         #f9f9f9;
+    --white:      #ffffff;
+    --font:       'Nunito Sans', sans-serif;
+    --radius:     6px;
+  }
+
+  body {
+    font-family: var(--font);
+    background: transparent;
+    color: var(--ink);
+    font-size: 15px;
+    line-height: 1.4;
+    padding: 8px;
+  }
+
+  .widget {
+    max-width: 600px;
+    margin: 0 auto;
+    background: var(--white);
+    border: 1px solid var(--rule);
+    border-radius: var(--radius);
+    overflow: hidden;
+  }
+
+  .widget-header {
+    background: var(--ink);
+    color: var(--white);
+    padding: 18px 24px 14px;
+  }
+  .widget-header h1 {
+    font-size: 20px;
+    font-weight: 800;
+    letter-spacing: -0.3px;
+    line-height: 1.2;
+  }
+  .widget-meta {
+    margin-top: 6px;
+    font-size: 12px;
+    color: rgba(255,255,255,0.65);
+  }
+
+  .widget-body {
+    padding: 20px 24px 24px;
+  }
+
+  .input-row {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 6px;
+  }
+
+  .input-row input {
+    flex: 1;
+    padding: 10px 14px;
+    border: 1px solid var(--rule);
+    border-radius: var(--radius);
+    font-family: var(--font);
+    font-size: 14px;
+    color: var(--ink);
+    outline: none;
+    transition: border-color 0.15s;
+  }
+  .input-row input:focus { border-color: var(--cyan); }
+  .input-row input::placeholder { color: #aaa; }
+
+  .btn {
+    padding: 10px 20px;
+    background: var(--cyan);
+    color: var(--white);
+    border: none;
+    border-radius: var(--radius);
+    font-family: var(--font);
+    font-size: 14px;
+    font-weight: 700;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: background 0.15s;
+  }
+  .btn:hover { background: var(--cyan-dark); }
+  .btn:disabled { background: #aaa; cursor: not-allowed; }
+
+  .hint {
+    font-size: 12px;
+    color: var(--ink-light);
+    margin-bottom: 16px;
+  }
+
+  .results {
+    display: none;
+    margin-top: 20px;
+    border-top: 1px solid var(--rule);
+    padding-top: 18px;
+  }
+  .results.visible { display: block; }
+
+  .results-address {
+    font-size: 12px;
+    color: var(--ink-light);
+    margin-bottom: 14px;
+    font-style: italic;
+  }
+
+  .district-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr;
+    gap: 10px;
+    margin-bottom: 14px;
+  }
+
+  @media (max-width: 480px) {
+    .district-grid { grid-template-columns: 1fr; }
+  }
+
+  .district-card {
+    background: var(--cyan-light);
+    border: 1px solid rgba(23,162,184,0.25);
+    border-radius: var(--radius);
+    padding: 12px 14px;
+    text-align: center;
+  }
+  .district-card .label {
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    color: var(--cyan-dark);
+    margin-bottom: 4px;
+  }
+  .district-card .number {
+    font-size: 28px;
+    font-weight: 800;
+    color: var(--ink);
+    line-height: 1;
+  }
+  .district-card .sublabel {
+    font-size: 11px;
+    color: var(--ink-light);
+    margin-top: 2px;
+  }
+  .district-card.secondary {
+    background: var(--bg);
+    border-color: var(--rule);
+  }
+  .district-card.secondary .label { color: var(--ink-mid); }
+
+  .additional-info {
+    font-size: 12px;
+    color: var(--ink-light);
+    border-top: 1px solid var(--rule);
+    padding-top: 12px;
+    margin-top: 4px;
+  }
+  .additional-info a {
+    color: var(--cyan);
+    text-decoration: none;
+  }
+  .additional-info a:hover { text-decoration: underline; }
+
+  .status {
+    display: none;
+    padding: 10px 14px;
+    border-radius: var(--radius);
+    font-size: 13px;
+    margin-top: 12px;
+  }
+  .status.visible { display: block; }
+  .status.loading {
+    background: var(--cyan-light);
+    color: var(--cyan-dark);
+  }
+  .status.error {
+    background: #fdf0f0;
+    color: #c0392b;
+    border: 1px solid rgba(192,57,43,0.2);
+  }
+
+  .spinner {
+    display: inline-block;
+    width: 12px;
+    height: 12px;
+    border: 2px solid rgba(23,162,184,0.3);
+    border-top-color: var(--cyan);
+    border-radius: 50%;
+    animation: spin 0.7s linear infinite;
+    margin-right: 6px;
+    vertical-align: middle;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+</style>
+</head>
+<body>
+<div class="widget" id="widget">
+  <div class="widget-header">
+    <h1>Find Your Illinois Districts</h1>
+    <div class="widget-meta">Enter your address to find your state and federal legislative districts</div>
+  </div>
+  <div class="widget-body">
+    <div class="input-row">
+      <input type="text" id="addressInput" placeholder="e.g. 123 Main St, Joliet, IL 60435" autocomplete="off" />
+      <button class="btn" id="lookupBtn" onclick="lookupDistricts()">Look Up</button>
+    </div>
+    <div class="hint">Enter your full street address including city and state.</div>
+
+    <div class="status loading" id="statusLoading">
+      <span class="spinner"></span> Looking up your districts…
+    </div>
+    <div class="status error" id="statusError"></div>
+
+    <div class="results" id="results">
+      <div class="results-address" id="matchedAddress"></div>
+      <div class="district-grid" id="districtGrid"></div>
+      <div class="additional-info">
+        District information from the <a href="https://www.census.gov/data/developers/data-sets/Geocoder.html" target="_blank">U.S. Census Bureau</a>.
+        Find your representatives at <a href="https://www.ilga.gov/mylegislators/mylegislators.asp" target="_blank">ILGA.gov</a>.
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+  // Report height to parent for iframe auto-resize
+  function reportHeight() {
+    const h = document.getElementById('widget').offsetHeight + 20; // 20px padding
+    window.parent.postMessage({ iframeHeight: h }, '*');
+  }
+
+  // Report on load and after any DOM change
+  window.addEventListener('load', reportHeight);
+  new MutationObserver(reportHeight).observe(document.getElementById('widget'), {
+    subtree: true, childList: true, attributes: true
+  });
+
+  document.getElementById('addressInput').addEventListener('keydown', function(e) {
+    if (e.key === 'Enter') lookupDistricts();
+  });
+
+  async function lookupDistricts() {
+    const address = document.getElementById('addressInput').value.trim();
+    if (!address) return;
+
+    setStatus('loading');
+
+    try {
+      const url = 'https://civic-proxy.mekcoleman.workers.dev/?address=' + encodeURIComponent(address);
+      const resp = await fetch(url);
+      if (!resp.ok) throw new Error('HTTP ' + resp.status);
+      const data = await resp.json();
+
+      const matches = data?.result?.addressMatches;
+      if (!matches || matches.length === 0) {
+        setStatus('error', 'Address not found. Try including your full address with ZIP code (e.g. "123 Main St, Joliet, IL 60432").');
+        return;
+      }
+
+      const match = matches[0];
+      const geos = match.geographies;
+      const geoKeys = Object.keys(geos);
+
+      const congressKey = geoKeys.find(k => k.includes('Congressional Districts'));
+      const senateKey   = geoKeys.find(k => k.includes('State Legislative Districts - Upper'));
+      const houseKey    = geoKeys.find(k => k.includes('State Legislative Districts - Lower'));
+
+      const congressional = congressKey ? (geos[congressKey]?.[0]?.BASENAME || null) : null;
+      const stateSenate   = senateKey   ? (geos[senateKey]?.[0]?.BASENAME   || null) : null;
+      const stateHouse    = houseKey    ? (geos[houseKey]?.[0]?.BASENAME    || null) : null;
+      const county        = geos?.['Counties']?.[0]?.NAME || null;
+
+      displayResults(match.matchedAddress, congressional, stateSenate, stateHouse, county);
+      setStatus(null);
+      reportHeight();
+
+    } catch (err) {
+      console.error(err);
+      setStatus('error', 'Something went wrong. Please try again.');
+    }
+  }
+
+  function displayResults(address, congressional, stateSenate, stateHouse, county) {
+    document.getElementById('matchedAddress').textContent = 'Showing results for: ' + address;
+
+    const grid = document.getElementById('districtGrid');
+    grid.innerHTML = '';
+
+    const suffix = n => n === '1' ? 'st' : n === '2' ? 'nd' : n === '3' ? 'rd' : 'th';
+
+    const districts = [
+      { label: 'IL House District',  value: stateHouse,    sublabel: 'State Representative', primary: true },
+      { label: 'IL Senate District', value: stateSenate,   sublabel: 'State Senator',        primary: true },
+      { label: 'U.S. Congressional', value: congressional ? congressional + suffix(congressional) + ' District' : null, sublabel: 'U.S. Representative', primary: true },
+    ];
+
+    if (county) {
+      districts.push({ label: 'County', value: county, sublabel: '', primary: false });
+    }
+
+    districts.forEach(d => {
+      const card = document.createElement('div');
+      card.className = 'district-card' + (d.primary ? '' : ' secondary');
+      card.innerHTML = d.value
+        ? `<div class="label">${d.label}</div>
+           <div class="number">${d.value}</div>
+           ${d.sublabel ? `<div class="sublabel">${d.sublabel}</div>` : ''}`
+        : `<div class="label">${d.label}</div>
+           <div class="number" style="font-size:14px;color:#aaa;">Not found</div>`;
+      grid.appendChild(card);
+    });
+
+    document.getElementById('results').classList.add('visible');
+  }
+
+  function setStatus(type, message) {
+    document.getElementById('statusLoading').classList.remove('visible');
+    document.getElementById('statusError').classList.remove('visible');
+    document.getElementById('results').classList.remove('visible');
+
+    if (type === 'loading') {
+      document.getElementById('statusLoading').classList.add('visible');
+      document.getElementById('lookupBtn').disabled = true;
+    } else if (type === 'error') {
+      document.getElementById('statusError').textContent = message;
+      document.getElementById('statusError').classList.add('visible');
+      document.getElementById('lookupBtn').disabled = false;
+    } else {
+      document.getElementById('lookupBtn').disabled = false;
+    }
+    reportHeight();
+  }
+</script>
+</body>
+</html>
