@@ -300,17 +300,11 @@
     const grid = document.getElementById('districtGrid');
     grid.innerHTML = '';
 
-    const suffix = n => n === '1' ? 'st' : n === '2' ? 'nd' : n === '3' ? 'rd' : 'th';
-
     const districts = [
       { label: 'IL House District',  value: stateHouse,    sublabel: 'State Representative', primary: true },
       { label: 'IL Senate District', value: stateSenate,   sublabel: 'State Senator',        primary: true },
-      { label: 'U.S. Congressional', value: congressional ? congressional + suffix(congressional) + ' District' : null, sublabel: 'U.S. Representative', primary: true },
+      { label: 'U.S. Congressional', value: congressional, sublabel: 'U.S. Representative',  primary: true },
     ];
-
-    if (county) {
-      districts.push({ label: 'County', value: county, sublabel: '', primary: false });
-    }
 
     districts.forEach(d => {
       const card = document.createElement('div');
