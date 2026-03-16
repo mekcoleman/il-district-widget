@@ -237,17 +237,17 @@
 </div>
 
 <script>
-  // Report height to parent for iframe auto-resize
+  // Report height to parent for iframe auto-resize (safe — no-op if not in iframe)
   function reportHeight() {
-    const h = document.getElementById('widget').offsetHeight + 20; // 20px padding
-    window.parent.postMessage({ iframeHeight: h }, '*');
+    try {
+      if (window.parent && window.parent !== window) {
+        const h = document.getElementById('widget').offsetHeight + 20;
+        window.parent.postMessage({ iframeHeight: h }, '*');
+      }
+    } catch(e) { /* cross-origin parent access blocked — ignore */ }
   }
 
-  // Report on load and after any DOM change
   window.addEventListener('load', reportHeight);
-  new MutationObserver(reportHeight).observe(document.getElementById('widget'), {
-    subtree: true, childList: true, attributes: true
-  });
 
   document.getElementById('addressInput').addEventListener('keydown', function(e) {
     if (e.key === 'Enter') lookupDistricts();
@@ -284,9 +284,9 @@
       const stateHouse    = houseKey    ? (geos[houseKey]?.[0]?.BASENAME    || null) : null;
       const county        = geos?.['Counties']?.[0]?.NAME || null;
 
-      displayResults(match.matchedAddress, congressional, stateSenate, stateHouse, county);
       setStatus(null);
-      reportHeight();
+      displayResults(match.matchedAddress, congressional, stateSenate, stateHouse, county);
+      setTimeout(reportHeight, 50);
 
     } catch (err) {
       console.error(err);
